@@ -1,0 +1,3 @@
+﻿INSTALLATION & QUICK START
+...
+(Refer to repository README for full docs; use the docs/ folder for extended guides.)

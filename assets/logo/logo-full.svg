@@ -1,0 +1,19 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="960" height="200" viewBox="0 0 960 200">
+  <rect width="960" height="200" rx="16" fill="#050816"/>
+  <g transform="translate(20,20)">
+    <rect width="160" height="160" rx="20" fill="#0b1220"/>
+    <g transform="translate(20,20)" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="12">
+      <path d="M18 108 L66 108 L66 18" stroke="#00E5FF"/>
+      <path d="M88 18 L88 120" stroke="#8B5CF6"/>
+      <path d="M88 60 L140 60 L140 18" stroke="#00FFA3"/>
+    </g>
+  </g>
+  <g transform="translate(220,60)">
+    <text x="0" y="0" font-family="Orbitron, Inter, sans-serif" font-size="36" fill="#F8FAFC" font-weight="700">S7R-d [PPS]</text>
+    <text x="0" y="36" font-family="Inter, sans-serif" font-size="14" fill="#9CA3AF">Phone â€¢ PC â€¢ Screen Control Center</text>
+  </g>
+  <g transform="translate(820,48)">
+    <rect width="120" height="104" rx="12" fill="#111827"/>
+    <text x="14" y="60" font-family="JetBrains Mono, monospace" font-size="28" fill="#00E5FF">v6.0</text>
+  </g>
+</svg>

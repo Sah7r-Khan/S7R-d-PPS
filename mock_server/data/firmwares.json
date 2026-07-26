@@ -1,0 +1,13 @@
+﻿{
+  "firmwares": [
+    {
+      "id": "fw-demo-001",
+      "vendor": "generic",
+      "model": "demo_device",
+      "version": "1.0.0-demo",
+      "type": "ota",
+      "filename": "sample_firmware.bin",
+      "description": "Demo firmware package for testing (NO real firmware)."
+    }
+  ]
+}

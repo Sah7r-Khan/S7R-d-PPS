@@ -1,0 +1,53 @@
+﻿# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.pyc
+*.pdb
+venv/
+.env
+.env.*
+.venv/
+instance/
+build/
+dist/
+*.egg-info/
+pip-wheel-metadata/
+
+# Virtual environment folders
+env/
+venv/
+
+# Mac, Windows
+.DS_Store
+Thumbs.db
+
+# IDEs
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# PyInstaller
+*.spec
+
+# Logs and runtime files
+*.log
+logs/
+.coverage
+coverage.xml
+htmlcov/
+
+# Data, downloads, binaries
+assets/icons/*.png
+assets/icons/*.ico
+assets/*.db
+downloads/
+
+# GitHub Actions caches
+.github/.cache/
+
+# Local packaging
+dist/
+wheelhouse/

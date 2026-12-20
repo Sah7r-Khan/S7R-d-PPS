@@ -1,4 +1,4 @@
-﻿"""
+"""
 Main UI window. Modular, with a Premium tab and improved audio handling.
 """
 import os
@@ -12,6 +12,7 @@ from core.adb import AdbBridge
 from core.config import ConfigManager
 from audio.bridge import AudioBridgeThread
 from premium.client import PremiumClient
+from ui.tools_tabs import ToolsMixin, make_button
 
 LOG = logging.getLogger("s7rd.ui")
 
@@ -36,16 +37,17 @@ try:
 except Exception:
     PIL_AVAILABLE = False
 
-class S7RdControlCenter(tk.Tk):
+class S7RdControlCenter(ToolsMixin, tk.Tk):
     def __init__(self, config: ConfigManager = None):
         super().__init__()
-        self.title("S7R-d [PPS] v6.0 â€” Control Center")
+        self.title("S7R-d [PPS] v7.0 - Control Center")
         self.geometry("1100x720")
         self.configure(bg=BG_DARK)
 
         self.config_mgr = config or ConfigManager()
         self.bridge = AdbBridge()
         self.audio_thread = None
+        self.devices = []
 
         base_url = os.environ.get("S7RD_PREMIUM_URL") or self.config_mgr.get("premium_base_url")
         self.premium_client = PremiumClient(base_url)
@@ -62,6 +64,12 @@ class S7RdControlCenter(tk.Tk):
         style.configure("TNotebook", background=BG_DARK)
         style.configure("TNotebook.Tab", padding=[12, 8], font=("Inter", 10, "bold"))
         style.map("TNotebook.Tab", background=[("selected", ACCENT)])
+        style.configure("TCombobox", fieldbackground=BG_DARK, background="#1B2436", foreground=TEXT_MAIN,
+                        arrowcolor=ACCENT, bordercolor="#1F2A44", lightcolor=BG_DARK, darkcolor=BG_DARK)
+        style.map("TCombobox", fieldbackground=[("readonly", BG_DARK)], foreground=[("readonly", TEXT_MAIN)],
+                  selectbackground=[("readonly", BG_DARK)], selectforeground=[("readonly", TEXT_MAIN)])
+        self.option_add("*TCombobox*Listbox.background", BG_CARD)
+        self.option_add("*TCombobox*Listbox.foreground", TEXT_MAIN)
 
     def _build_ui(self):
         header = tk.Frame(self, bg=BG_CARD, height=56)
@@ -77,36 +85,34 @@ class S7RdControlCenter(tk.Tk):
 
         sidebar = tk.Frame(main, bg=BG_CARD, width=180)
         sidebar.pack(side="left", fill="y")
-        tk.Button(sidebar, text="Dashboard", bg=BG_CARD, fg=TEXT_MAIN, bd=0, command=lambda: self.tabs.select(0)).pack(fill="x", padx=8, pady=4)
-        tk.Button(sidebar, text="Screen & Audio", bg=BG_CARD, fg=TEXT_MAIN, bd=0, command=lambda: self.tabs.select(1)).pack(fill="x", padx=8, pady=4)
-        tk.Button(sidebar, text="Files", bg=BG_CARD, fg=TEXT_MAIN, bd=0, command=lambda: self.tabs.select(2)).pack(fill="x", padx=8, pady=4)
-        tk.Button(sidebar, text="Premium", bg=BG_CARD, fg=TEXT_MAIN, bd=0, command=lambda: self.tabs.select(6)).pack(fill="x", padx=8, pady=4)
-
         content = tk.Frame(main, bg=BG_DARK)
         content.pack(side="right", fill="both", expand=True)
 
         self.tabs = ttk.Notebook(content)
         self.tabs.pack(fill="both", expand=True, padx=10, pady=10)
 
-        tab_dash = tk.Frame(self.tabs, bg=BG_DARK)
-        tab_mirror = tk.Frame(self.tabs, bg=BG_DARK)
-        tab_files = tk.Frame(self.tabs, bg=BG_DARK)
-        tab_vault = tk.Frame(self.tabs, bg=BG_DARK)
-        tab_apps = tk.Frame(self.tabs, bg=BG_DARK)
-        tab_fw = tk.Frame(self.tabs, bg=BG_DARK)
-        tab_premium = tk.Frame(self.tabs, bg=BG_DARK)
+        names = [("dash", "Dashboard"), ("scrcpy", "Scrcpy"), ("mirror", "Screen & Audio"), ("adb", "ADB Tools"),
+                 ("files", "File Explorer"), ("apps", "Apps"), ("vault", "Media Vault"), ("fw", "Firmware"),
+                 ("premium", "Premium")]
+        self.tab_frames = {}
+        for key, title in names:
+            frame = tk.Frame(self.tabs, bg=BG_DARK)
+            self.tabs.add(frame, text=title)
+            self.tab_frames[key] = frame
 
-        self.tabs.add(tab_dash, text="Dashboard")
-        self.tabs.add(tab_mirror, text="Screen & Audio")
-        self.tabs.add(tab_files, text="File Explorer")
-        self.tabs.add(tab_vault, text="Media Vault")
-        self.tabs.add(tab_apps, text="Apps")
-        self.tabs.add(tab_fw, text="Firmware")
-        self.tabs.add(tab_premium, text="Premium")
+        for key, label in (("dash", "Dashboard"), ("scrcpy", "Scrcpy"), ("mirror", "Screen & Audio"),
+                           ("adb", "ADB Tools"), ("files", "Files"), ("apps", "Apps"), ("premium", "Premium")):
+            make_button(sidebar, label, lambda k=key: self.tabs.select(self.tab_frames[k])).pack(fill="x", padx=8, pady=3)
 
-        self._build_dashboard(tab_dash)
-        self._build_mirror_audio(tab_mirror)
-        self._build_premium(tab_premium)
+        self._build_dashboard(self.tab_frames["dash"])
+        self._build_scrcpy(self.tab_frames["scrcpy"])
+        self._build_mirror_audio(self.tab_frames["mirror"])
+        self._build_adb_tools(self.tab_frames["adb"])
+        self._build_files(self.tab_frames["files"])
+        self._build_apps(self.tab_frames["apps"])
+        self._build_vault(self.tab_frames["vault"])
+        self._build_firmware(self.tab_frames["fw"])
+        self._build_premium(self.tab_frames["premium"])
 
         footer = tk.Frame(self, bg=BG_CARD, height=26)
         footer.pack(fill="x", side="bottom")
@@ -114,14 +120,7 @@ class S7RdControlCenter(tk.Tk):
         self.status_lbl.pack(side="left", padx=10)
 
         self.refresh_environment_ui()
-
-    def _build_dashboard(self, parent):
-        tk.Label(parent, text="Dashboard", bg=BG_DARK, fg=TEXT_MAIN, font=("Inter", 14, "bold")).pack(anchor="nw", padx=12, pady=12)
-        dev_frame = tk.Frame(parent, bg=BG_CARD, padx=8, pady=8)
-        dev_frame.pack(fill="x", padx=12, pady=8)
-        self.dev_list = tk.Listbox(dev_frame, bg=BG_DARK, fg=TEXT_MAIN, height=4)
-        self.dev_list.pack(fill="x", expand=True)
-        tk.Button(dev_frame, text="Refresh", command=self._refresh_device_list).pack(side="right", padx=6)
+        self.after(400, self._refresh_device_list)
 
     def _build_mirror_audio(self, parent):
         left = tk.Frame(parent, bg=BG_CARD, width=220)
@@ -163,20 +162,7 @@ class S7RdControlCenter(tk.Tk):
         if self.bridge.available():
             self.update_status("ADB available")
         else:
-            self.update_status("ADB missing â€” use Environment tab to download tools")
-
-    def _refresh_device_list(self):
-        def task():
-            try:
-                devices = self.bridge.list_devices() if self.bridge.available() else []
-                self.dev_list.delete(0, tk.END)
-                for serial, state, mode in devices:
-                    self.dev_list.insert(tk.END, f"{serial} {state} [{mode}]")
-                self.update_status(f"Found {len(devices)} device(s).")
-            except Exception as e:
-                LOG.exception("Device refresh failed: %s", e)
-                self.update_status("Device refresh error")
-        threading.Thread(target=task, daemon=True).start()
+            self.update_status("ADB missing - install platform-tools or place adb in ~/.s7rd_control_center/bin")
 
     def _audio_setup_and_start(self):
         """Deploy sndcpy (if missing), configure forwarding and launch audio capture."""
@@ -300,6 +286,10 @@ class S7RdControlCenter(tk.Tk):
 
     def destroy(self):
         self._telemetry_running = False
+        try:
+            self.scrcpy.stop()
+        except Exception:
+            pass
         try:
             if self.audio_thread:
                 self.audio_thread.stop()

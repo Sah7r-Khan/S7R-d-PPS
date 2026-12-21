@@ -338,7 +338,7 @@ class S7RdControlCenter(ToolsMixin, tk.Tk):
                 except Exception as e:
                     LOG.exception("Start sndcpy failed: %s", e)
                     self.run_on_main_thread(
-                        lambda: messagebox.showwarning(
+                        lambda e=e: messagebox.showwarning(
                             "sndcpy start failed",
                             f"Could not start sndcpy activity: {e}",
                         )

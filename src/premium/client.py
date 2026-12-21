@@ -1,11 +1,13 @@
 ﻿"""
 Lightweight Premium service client stub.
 """
+
 import requests
 import logging
 from typing import Optional, Dict, Any, List
 
 LOG = logging.getLogger("s7rd.premium")
+
 
 class PremiumClient:
     def __init__(self, base_url: str):

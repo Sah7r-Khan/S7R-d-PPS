@@ -1,6 +1,7 @@
 ﻿from unittest.mock import MagicMock, patch
 from premium.client import PremiumClient
 
+
 def test_verify_license_success():
     client = PremiumClient("http://127.0.0.1:5000")
     mock_resp = MagicMock()

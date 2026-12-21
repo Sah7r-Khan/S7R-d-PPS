@@ -2,6 +2,7 @@
 Simple configuration manager for S7R-d[PPS].
 Persists JSON config in APP_DIR/config.json and provides convenient get/set.
 """
+
 import json
 from pathlib import Path
 from typing import Any, Dict
@@ -15,6 +16,7 @@ DEFAULTS: Dict[str, Any] = {
     "last_device": None,
     "premium_base_url": "http://127.0.0.1:5000",
 }
+
 
 class ConfigManager:
     def __init__(self, path: Path = CONFIG_FILE):

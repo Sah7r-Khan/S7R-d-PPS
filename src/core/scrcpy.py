@@ -1,6 +1,7 @@
 """
 scrcpy manager: locate the binary, build the command line from options, run and stop sessions.
 """
+
 import os
 import shutil
 import subprocess
@@ -15,9 +16,9 @@ BIN_DIR = APP_DIR / "bin"
 
 @dataclass
 class ScrcpyOptions:
-    max_size: int = 0            # 0 = device native
+    max_size: int = 0  # 0 = device native
     bitrate_mbps: int = 8
-    max_fps: int = 0             # 0 = default
+    max_fps: int = 0  # 0 = default
     stay_awake: bool = True
     turn_screen_off: bool = False
     show_touches: bool = False
@@ -25,7 +26,7 @@ class ScrcpyOptions:
     fullscreen: bool = False
     borderless: bool = False
     no_audio: bool = False
-    no_control: bool = False     # view only
+    no_control: bool = False  # view only
     record_path: str = ""
     window_title: str = "S7R-d [PPS] Mirror"
     extra: List[str] = field(default_factory=list)
@@ -48,8 +49,13 @@ class ScrcpyManager:
         if not self.available():
             return ""
         try:
-            out = subprocess.run([self.path, "--version"], stdout=subprocess.PIPE,
-                                 stderr=subprocess.STDOUT, text=True, timeout=10).stdout
+            out = subprocess.run(
+                [self.path, "--version"],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                timeout=10,
+            ).stdout
             return out.strip().splitlines()[0] if out.strip() else ""
         except Exception:
             return ""
@@ -92,11 +98,15 @@ class ScrcpyManager:
 
     def start(self, opt: ScrcpyOptions, serial: Optional[str] = None) -> List[str]:
         if not self.available():
-            raise FileNotFoundError("scrcpy not found. Install it or put it in ~/.s7rd_control_center/bin")
+            raise FileNotFoundError(
+                "scrcpy not found. Install it or put it in ~/.s7rd_control_center/bin"
+            )
         if self.running():
             raise RuntimeError("scrcpy is already running")
         cmd = [self.path] + self.build_args(opt, serial)
-        self.proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        self.proc = subprocess.Popen(
+            cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE
+        )
         time.sleep(0.6)
         if self.proc.poll() not in (None,):
             err = (self.proc.stderr.read() or b"").decode(errors="ignore").strip()

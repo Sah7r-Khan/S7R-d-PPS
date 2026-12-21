@@ -2,12 +2,14 @@
 Task runner that simulates long-running firmware flash operations.
 Keeps logs in memory. This is intentionally simple and not persistent.
 """
+
 import threading
 import time
 import logging
 from typing import Dict, Any
 
 LOG = logging.getLogger("mock_server.tasks")
+
 
 class TaskRunner:
     def __init__(self):
@@ -16,11 +18,7 @@ class TaskRunner:
 
     def create_task(self, task_id: str, meta: Dict[str, Any]):
         with self.lock:
-            self.tasks[task_id] = {
-                "meta": meta,
-                "logs": [],
-                "status": "pending"
-            }
+            self.tasks[task_id] = {"meta": meta, "logs": [], "status": "pending"}
 
     def get_task(self, task_id: str):
         with self.lock:
@@ -38,7 +36,9 @@ class TaskRunner:
                 self.tasks[task_id]["status"] = status
 
     def start_task_simulation(self, task_id: str):
-        thread = threading.Thread(target=self._simulate_flash, args=(task_id,), daemon=True)
+        thread = threading.Thread(
+            target=self._simulate_flash, args=(task_id,), daemon=True
+        )
         thread.start()
 
     def _simulate_flash(self, task_id: str):
@@ -53,7 +53,12 @@ class TaskRunner:
             ("Finalizing and rebooting (mock)", 1.0),
         ]
         for desc, delay in steps:
-            self.append_log(task_id, f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] {desc}...")
+            self.append_log(
+                task_id, f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] {desc}..."
+            )
             time.sleep(delay)
-        self.append_log(task_id, f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] Simulation complete. Device should reboot (mock).")
+        self.append_log(
+            task_id,
+            f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] Simulation complete. Device should reboot (mock).",
+        )
         self.set_status(task_id, "finished")

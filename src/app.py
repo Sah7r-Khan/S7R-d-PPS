@@ -3,6 +3,7 @@
 Entry point for S7R-d[PPS] desktop client with conditional first-run splash.
 Run with: python -m src.app
 """
+
 import logging
 import os
 import sys
@@ -23,6 +24,7 @@ LOG_DIR = ROOT / "logs"
 LOG_DIR.mkdir(exist_ok=True)
 LOG_FILE = LOG_DIR / "app.log"
 
+
 def main():
     setup_logging(log_path=LOG_FILE)
     logger = logging.getLogger("s7rd")
@@ -36,12 +38,14 @@ def main():
         root = tk.Tk()
         root.withdraw()
         splash_done = threading.Event()
+
         def splash_closed():
             splash_done.set()
             try:
                 root.quit()
             except Exception:
                 pass
+
         splash = SplashScreen(root, duration=2.2, on_close=splash_closed)
         try:
             root.mainloop()
@@ -60,6 +64,7 @@ def main():
         logger.exception("Unhandled exception in main: %s", e)
     finally:
         logger.info("Application exiting")
+
 
 if __name__ == "__main__":
     main()

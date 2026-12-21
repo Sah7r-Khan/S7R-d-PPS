@@ -2,6 +2,7 @@
 Improved AudioBridgeThread that connects to a local sndcpy port and forwards data to ffplay.
 Ensures proper socket and process cleanup.
 """
+
 import socket
 import subprocess
 import threading
@@ -10,6 +11,7 @@ import logging
 from typing import Optional
 
 LOG = logging.getLogger("s7rd.audio")
+
 
 class AudioBridgeThread(threading.Thread):
     """PC-side audio bridge (sndcpy fallback) using ffplay process."""
@@ -31,11 +33,27 @@ class AudioBridgeThread(threading.Thread):
             sock.connect(("127.0.0.1", self.port))
 
             cmd = [
-                "ffplay", "-nodisp", "-ac", "2", "-ar", "48000",
-                "-f", "s16le", "-probesize", "32", "-sync", "ext", "-"
+                "ffplay",
+                "-nodisp",
+                "-ac",
+                "2",
+                "-ar",
+                "48000",
+                "-f",
+                "s16le",
+                "-probesize",
+                "32",
+                "-sync",
+                "ext",
+                "-",
             ]
             LOG.info("Starting ffplay with cmd: %s", " ".join(cmd))
-            self.proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            self.proc = subprocess.Popen(
+                cmd,
+                stdin=subprocess.PIPE,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
 
             while self.running and self.proc and self.proc.poll() is None:
                 try:

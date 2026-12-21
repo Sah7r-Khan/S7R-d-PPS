@@ -2,6 +2,7 @@
 Mock Premium Server for S7R-d[PPS]
 Safe local mock used for client integration and UI testing.
 """
+
 import os
 import uuid
 import json
@@ -38,12 +39,17 @@ if not MANIFEST_PATH.exists():
                 "type": "ota",
                 "filename": "sample_firmware.bin",
                 "description": "Demo firmware package for testing (NO real firmware).",
-                "size": os.path.getsize(FIRM_DIR / "sample_firmware.bin") if (FIRM_DIR / "sample_firmware.bin").exists() else 0
+                "size": (
+                    os.path.getsize(FIRM_DIR / "sample_firmware.bin")
+                    if (FIRM_DIR / "sample_firmware.bin").exists()
+                    else 0
+                ),
             }
         ]
     }
     with open(MANIFEST_PATH, "w", encoding="utf-8") as f:
         json.dump(sample, f, indent=2)
+
 
 def compute_sha256(path: Path) -> str:
     h = hashlib.sha256()
@@ -55,6 +61,7 @@ def compute_sha256(path: Path) -> str:
             h.update(chunk)
     return h.hexdigest()
 
+
 @app.route("/api/v1/license/verify", methods=["POST"])
 def verify_license():
     body = request.get_json() or {}
@@ -65,8 +72,11 @@ def verify_license():
     if key == "DEMO-KEY":
         return jsonify({"valid": True, "plan": "trial", "expires": None})
     if key.startswith("PRO-"):
-        return jsonify({"valid": True, "plan": "premium", "expires": "2099-12-31T00:00:00Z"})
+        return jsonify(
+            {"valid": True, "plan": "premium", "expires": "2099-12-31T00:00:00Z"}
+        )
     return jsonify({"valid": False, "error": "Invalid license key"}), 403
+
 
 @app.route("/api/v1/devices/<vendor>/<model>/firmwares", methods=["GET"])
 def list_firmwares(vendor: str, model: str):
@@ -74,8 +84,10 @@ def list_firmwares(vendor: str, model: str):
         data = json.load(f)
     firmwares = []
     for item in data.get("firmwares", []):
-        if (item.get("vendor", "").lower() == vendor.lower()
-                and item.get("model", "").lower() == model.lower()):
+        if (
+            item.get("vendor", "").lower() == vendor.lower()
+            and item.get("model", "").lower() == model.lower()
+        ):
             file_path = FIRM_DIR / item.get("filename", "")
             if file_path.exists():
                 item_copy = item.copy()
@@ -83,6 +95,7 @@ def list_firmwares(vendor: str, model: str):
                 item_copy["sha256"] = compute_sha256(file_path)
                 firmwares.append(item_copy)
     return jsonify({"firmwares": firmwares})
+
 
 @app.route("/api/v1/firmware/<fw_id>/download", methods=["GET"])
 def download_firmware(fw_id: str):
@@ -97,9 +110,10 @@ def download_firmware(fw_id: str):
                 str(file_path),
                 as_attachment=True,
                 attachment_filename=item.get("filename", "firmware.bin"),
-                mimetype="application/octet-stream"
+                mimetype="application/octet-stream",
             )
     return jsonify({"error": "Firmware id not found"}), 404
+
 
 @app.route("/api/v1/firmware/<fw_id>/flash", methods=["POST"])
 def flash_firmware(fw_id: str):
@@ -109,7 +123,15 @@ def flash_firmware(fw_id: str):
     confirm = body.get("confirm", False)
 
     if not confirm:
-        return jsonify({"started": False, "error": "Operation not confirmed by user (set confirm=true)"}), 400
+        return (
+            jsonify(
+                {
+                    "started": False,
+                    "error": "Operation not confirmed by user (set confirm=true)",
+                }
+            ),
+            400,
+        )
 
     with open(MANIFEST_PATH, "r", encoding="utf-8") as f:
         data = json.load(f)
@@ -122,24 +144,20 @@ def flash_firmware(fw_id: str):
         return jsonify({"started": False, "error": "Firmware not found"}), 404
 
     task_id = str(uuid.uuid4())
-    runner.create_task(task_id, {
-        "fw_id": fw_id,
-        "device_serial": device_serial,
-        "mode": mode
-    })
+    runner.create_task(
+        task_id, {"fw_id": fw_id, "device_serial": device_serial, "mode": mode}
+    )
     runner.start_task_simulation(task_id)
     return jsonify({"started": True, "task_id": task_id})
+
 
 @app.route("/api/v1/tasks/<task_id>/log", methods=["GET"])
 def get_task_log(task_id: str):
     task = runner.get_task(task_id)
     if not task:
         return jsonify({"error": "Task not found"}), 404
-    return jsonify({
-        "task_id": task_id,
-        "status": task["status"],
-        "logs": task["logs"]
-    })
+    return jsonify({"task_id": task_id, "status": task["status"], "logs": task["logs"]})
+
 
 if __name__ == "__main__":
     print("Mock Premium Server running (development).")

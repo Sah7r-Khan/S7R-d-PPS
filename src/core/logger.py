@@ -2,9 +2,11 @@
 Logging setup for S7R-d[PPS].
 Wraps Python logging and configures file + console handlers.
 """
+
 import logging
 from pathlib import Path
 from logging.handlers import RotatingFileHandler
+
 
 def setup_logging(log_path: Path, level=logging.INFO):
     logger = logging.getLogger("s7rd")
@@ -18,7 +20,9 @@ def setup_logging(log_path: Path, level=logging.INFO):
 
     # Rotating file
     log_path.parent.mkdir(parents=True, exist_ok=True)
-    fh = RotatingFileHandler(log_path, maxBytes=2 * 1024 * 1024, backupCount=5, encoding="utf-8")
+    fh = RotatingFileHandler(
+        log_path, maxBytes=2 * 1024 * 1024, backupCount=5, encoding="utf-8"
+    )
     fh.setFormatter(formatter)
     logger.addHandler(fh)
 

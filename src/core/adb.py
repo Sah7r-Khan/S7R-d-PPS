@@ -1,6 +1,7 @@
 """
 Minimal AdbBridge wrapper with both text and bytes helpers.
 """
+
 import os
 import re
 import time
@@ -9,12 +10,15 @@ import subprocess
 from typing import List, Tuple, Dict, Optional
 from pathlib import Path
 
+
 class AdbError(Exception):
     pass
+
 
 APP_DIR = Path.home() / ".s7rd_control_center"
 BIN_DIR = APP_DIR / "bin"
 BIN_DIR.mkdir(parents=True, exist_ok=True)
+
 
 class AdbBridge:
     def __init__(self, adb_path: Optional[str] = None):
@@ -23,7 +27,9 @@ class AdbBridge:
         self.refresh_paths()
 
     def refresh_paths(self):
-        self.adb_path = shutil.which("adb") or str(BIN_DIR / ("adb.exe" if os.name == "nt" else "adb"))
+        self.adb_path = shutil.which("adb") or str(
+            BIN_DIR / ("adb.exe" if os.name == "nt" else "adb")
+        )
         if not os.path.exists(self.adb_path) and not shutil.which("adb"):
             self.adb_path = None
 
@@ -39,7 +45,13 @@ class AdbBridge:
             cmd.extend(["-s", self.serial])
         cmd.extend(args)
         try:
-            res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=timeout)
+            res = subprocess.run(
+                cmd,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                timeout=timeout,
+            )
             if res.returncode != 0:
                 err = (res.stderr or res.stdout).strip()
                 raise AdbError(f"ADB Error ({res.returncode}): {err}")
@@ -58,7 +70,9 @@ class AdbBridge:
             cmd.extend(["-s", self.serial])
         cmd.extend(args)
         try:
-            res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout)
+            res = subprocess.run(
+                cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout
+            )
             if res.returncode != 0:
                 err = (res.stderr or res.stdout).decode(errors="ignore").strip()
                 raise AdbError(f"ADB Error ({res.returncode}): {err}")
@@ -75,7 +89,7 @@ class AdbBridge:
             line = line.strip()
             if not line:
                 continue
-            parts = re.split(r'\s+', line)
+            parts = re.split(r"\s+", line)
             if len(parts) >= 2:
                 serial = parts[0]
                 state = parts[1]
@@ -124,7 +138,9 @@ class AdbBridge:
     def disconnect_wifi(self, target: str = "") -> str:
         saved, self.serial = self.serial, None
         try:
-            return self.run(["disconnect", target] if target else ["disconnect"]).strip()
+            return self.run(
+                ["disconnect", target] if target else ["disconnect"]
+            ).strip()
         finally:
             self.serial = saved
 
@@ -199,15 +215,31 @@ class AdbBridge:
             lines = self.shell("df /data").strip().splitlines()
             if len(lines) >= 2:
                 cols = lines[1].split()
-                return f"{cols[2]} used / {cols[1]} total ({cols[4]})" if len(cols) >= 5 else lines[1]
+                return (
+                    f"{cols[2]} used / {cols[1]} total ({cols[4]})"
+                    if len(cols) >= 5
+                    else lines[1]
+                )
         except AdbError:
             pass
         return ""
 
     # ---- input / power -----------------------------------------------------------------
-    KEYS = {"home": 3, "back": 4, "recents": 187, "power": 26, "vol_up": 24,
-            "vol_down": 25, "mute": 164, "play_pause": 85, "next": 87,
-            "prev": 88, "wake": 224, "menu": 82, "screenshot": 120}
+    KEYS = {
+        "home": 3,
+        "back": 4,
+        "recents": 187,
+        "power": 26,
+        "vol_up": 24,
+        "vol_down": 25,
+        "mute": 164,
+        "play_pause": 85,
+        "next": 87,
+        "prev": 88,
+        "wake": 224,
+        "menu": 82,
+        "screenshot": 120,
+    }
 
     def key(self, name: str):
         code = self.KEYS.get(name, name)
@@ -217,7 +249,14 @@ class AdbBridge:
         return self.run(["shell", "input", "tap", str(int(x)), str(int(y))])
 
     def swipe(self, x1: int, y1: int, x2: int, y2: int, ms: int = 300):
-        return self.run(["shell", "input", "swipe", *map(lambda v: str(int(v)), (x1, y1, x2, y2, ms))])
+        return self.run(
+            [
+                "shell",
+                "input",
+                "swipe",
+                *map(lambda v: str(int(v)), (x1, y1, x2, y2, ms)),
+            ]
+        )
 
     def type_text(self, text: str):
         safe = text.replace(" ", "%s")
@@ -229,8 +268,15 @@ class AdbBridge:
 
     # ---- apps ----------------------------------------------------------------------------
     def list_packages(self, third_party: bool = True) -> List[str]:
-        out = self.run(["shell", "pm", "list", "packages"] + (["-3"] if third_party else []), timeout=30)
-        return sorted(l.split(":", 1)[1].strip() for l in out.splitlines() if l.startswith("package:"))
+        out = self.run(
+            ["shell", "pm", "list", "packages"] + (["-3"] if third_party else []),
+            timeout=30,
+        )
+        return sorted(
+            l.split(":", 1)[1].strip()
+            for l in out.splitlines()
+            if l.startswith("package:")
+        )
 
     def install_apk(self, path: str, replace: bool = True) -> str:
         args = ["install"] + (["-r"] if replace else []) + [path]
@@ -240,7 +286,17 @@ class AdbBridge:
         return self.run(["uninstall", package], timeout=60).strip()
 
     def launch(self, package: str):
-        return self.run(["shell", "monkey", "-p", package, "-c", "android.intent.category.LAUNCHER", "1"])
+        return self.run(
+            [
+                "shell",
+                "monkey",
+                "-p",
+                package,
+                "-c",
+                "android.intent.category.LAUNCHER",
+                "1",
+            ]
+        )
 
     def force_stop(self, package: str):
         return self.run(["shell", "am", "force-stop", package])
@@ -285,7 +341,9 @@ class AdbBridge:
 
     def is_sndcpy_installed(self) -> bool:
         try:
-            return self.SNDCPY_PACKAGE in self.run(["shell", "pm", "list", "packages", self.SNDCPY_PACKAGE])
+            return self.SNDCPY_PACKAGE in self.run(
+                ["shell", "pm", "list", "packages", self.SNDCPY_PACKAGE]
+            )
         except AdbError:
             return False
 
